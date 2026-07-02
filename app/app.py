@@ -2,6 +2,7 @@
 import streamlit as st
 import re
 import nltk
+import pandas as pd
 from nltk.corpus import stopwords
 import joblib
 from datetime import datetime
@@ -101,6 +102,28 @@ def clean_text(text):
     text = ' '.join([word for word in text.split() if word not in stop_words])
     return text
 
+
+TEXT_COLUMN_CANDIDATES = ["tweet", "text", "tweet_text", "full_text", "content", "message"]
+
+
+def find_text_column(dataframe):
+    normalized_columns = {column.lower().strip(): column for column in dataframe.columns}
+    for candidate in TEXT_COLUMN_CANDIDATES:
+        if candidate in normalized_columns:
+            return normalized_columns[candidate]
+    return None
+
+
+def predict_sentiment(text):
+    clean = clean_text(str(text))
+    vec = vectorizer.transform([clean])
+    pred = model.predict(vec)[0]
+    proba = model.predict_proba(vec)[0]
+    confidence = round(max(proba) * 100, 2)
+    result = "Positive" if pred == 1 else "Negative"
+    return result, confidence
+
+
 # -------------------------------
 # ✅ User Input
 # -------------------------------
@@ -120,13 +143,9 @@ if st.button("🔍 Analyze Sentiment"):
         st.warning("⚠️ Please enter a tweet.")
     else:
         with st.spinner("Analyzing... ⏳"):
-            clean = clean_text(tweet)
-            vec = vectorizer.transform([clean])
-            pred = model.predict(vec)[0]
-            proba = model.predict_proba(vec)[0]
-            confidence = round(max(proba) * 100, 2)
+            result, confidence = predict_sentiment(tweet)
 
-        if pred == 1:
+        if result == "Positive":
             st.success(f"✅ Sentiment: **Positive** 😊  \nConfidence: **{confidence}%**")
             st.balloons()
         else:
@@ -135,10 +154,39 @@ if st.button("🔍 Analyze Sentiment"):
         # Save to history
         st.session_state.history.append({
             "tweet": tweet,
-            "result": "Positive" if pred == 1 else "Negative",
+            "result": result,
             "confidence": confidence,
             "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         })
+
+# -------------------------------
+# ✅ Batch CSV Analysis
+# -------------------------------
+st.markdown("---")
+st.subheader("📄 Batch CSV Analysis")
+st.write("Upload a TweetClaw or Twitter/X CSV export to score many tweets at once.")
+
+uploaded_file = st.file_uploader("Upload CSV", type=["csv"])
+if uploaded_file is not None:
+    batch_df = pd.read_csv(uploaded_file)
+    text_column = find_text_column(batch_df)
+
+    if text_column is None:
+        st.warning("Could not find a tweet text column. Rename a column to tweet, text, tweet_text, full_text, content, or message.")
+    elif st.button("📊 Analyze CSV"):
+        valid_rows = batch_df[batch_df[text_column].astype(str).str.strip() != ""].copy()
+        predictions = valid_rows[text_column].apply(predict_sentiment)
+        valid_rows["predicted_sentiment"] = predictions.apply(lambda item: item[0])
+        valid_rows["sentiment_confidence"] = predictions.apply(lambda item: item[1])
+
+        st.success(f"Analyzed {len(valid_rows)} rows from `{text_column}`.")
+        st.dataframe(valid_rows[[text_column, "predicted_sentiment", "sentiment_confidence"]])
+        st.download_button(
+            "⬇️ Download Results",
+            data=valid_rows.to_csv(index=False).encode("utf-8"),
+            file_name="sentiment_results.csv",
+            mime="text/csv",
+        )
 
 # -------------------------------
 # ✅ Analysis History
@@ -146,7 +194,7 @@ if st.button("🔍 Analyze Sentiment"):
 if st.checkbox("🕑 Analysis History"):
     if st.session_state.history:
         for item in reversed(st.session_state.history):
-            st.write(f"**[{item['time']}]** — \"{item['tweet']}\" → {item['result']} ({item['confidence']}%)")
+            st.write(f"**[{item['time']}]** - \"{item['tweet']}\" -> {item['result']} ({item['confidence']}%)")
     else:
         st.info("No history yet. Analyze a tweet to see it here!")
 

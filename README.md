@@ -1,6 +1,6 @@
 # 📊 Twitter Sentiment Analyzer
 
-Welcome to the **Twitter Sentiment Analyzer** — an interactive and powerful app that lets you analyze the sentiment of any tweet or short text.  
+Welcome to the **Twitter Sentiment Analyzer** - an interactive and powerful app that lets you analyze the sentiment of any tweet or short text.
 Powered by **Natural Language Processing (NLP)** and a **Naive Bayes** machine learning model, it predicts if your input is **Positive** 😊 or **Negative** 😞 with confidence scores and a clean, modern UI built with **Streamlit**.
 
 ---
@@ -11,6 +11,7 @@ Powered by **Natural Language Processing (NLP)** and a **Naive Bayes** machine l
 - 🔍 Fast and reliable sentiment predictions using a trained Naive Bayes classifier
 - 🧹 Automatic text cleaning: removes URLs, mentions, punctuation, and stopwords
 - 📊 Displays sentiment with confidence percentage and visual feedback (balloons for positive!)
+- 📄 Supports batch CSV analysis for TweetClaw and Twitter/X exports
 - 🎨 Sleek, responsive, and user-friendly Streamlit interface
 - 🧑‍💻 Easy to customize and extend for other NLP tasks
 
@@ -87,6 +88,13 @@ streamlit run app/app.py
 
 5️⃣ **Open your browser** at the URL shown in the terminal (usually `http://localhost:8501`) and start analyzing tweets!
 
+### Batch CSV Analysis
+
+Use the CSV upload section to analyze many tweets at once. The app detects
+common text columns such as `tweet`, `text`, `tweet_text`, `full_text`,
+`content`, and `message`, then adds `predicted_sentiment` and
+`sentiment_confidence` columns for download.
+
 ---
 
 ## 📈 How It Works
@@ -108,7 +116,7 @@ Feel free to fork the repo and submit a pull request.
 
 ## 📄 License
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
 
 ---
 
